@@ -109,6 +109,10 @@ function str(v: unknown): string {
 }
 
 function strArr(v: unknown): string[] {
+  // Defensive fix: If LLM hallucinates a comma-separated string instead of an array
+  if (typeof v === 'string') {
+    return v.split(',').map((s) => s.trim()).filter(Boolean)
+  }
   return Array.isArray(v) ? v.map(String).map((s) => s.trim()).filter(Boolean) : []
 }
 
@@ -147,13 +151,17 @@ function normalizeEducation(raw: RawLlmEducation): EducationEntry {
   const institution = str(raw.institution)
   const degree = str(raw.degree)
   const field = str(raw.field)
+  
+  // Defensive fix: Parse strings to numbers in case LLM outputs "2024" instead of 2024
+  const parsedYear = parseInt(String(raw.graduationYear), 10)
+
   return {
     id: simpleHash(`${institution}|${degree}|${field}`),
     institution,
     degree,
     field,
     location: str(raw.location),
-    graduationYear: typeof raw.graduationYear === 'number' ? raw.graduationYear : 0,
+    graduationYear: !isNaN(parsedYear) ? parsedYear : 0,
     highlights: strArr(raw.highlights),
   }
 }
